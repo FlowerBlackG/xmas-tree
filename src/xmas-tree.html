@@ -21,9 +21,9 @@
   canvas { display: block; width: 100%; height: 100%; pointer-events: none }
   #scene, #snow { position: absolute; inset: 0; z-index: -1 }
   #snow { z-index: 1 }
-  h1, h2 { font: italic 500 min(11.3vw, 8.5svh, 92px)/1.12 Georgia, "Times New Roman", serif; margin: 0 }
   header { width: calc(90% - 104px) }
   h1 {
+    font: italic 500 min(11.3vw, 8.5svh, 92px)/1.12 Georgia, "Times New Roman", serif; margin: 0;
     white-space: pre-line; overflow-wrap: anywhere; text-wrap: balance;
     letter-spacing: -.04em; word-spacing: .055em; text-align: center; color: #fff4d8;
     text-shadow: 0 2px 3px #04102a, 0 0 26px #ffc26959;
@@ -73,7 +73,6 @@
   #message { min-height: 21px; margin: 8px 0 0; font-size: 14px; color: #ffdfb8 }
   #progress { padding: 1svh 0 3svh; text-shadow: 0 2px 8px #000 }
   #progress b { font: 24px Georgia, serif; color: #ffe4ae }
-  #progress p { margin: 5px 0 0 }
   .present {
     position: absolute; width: 17%; aspect-ratio: 1; border-radius: 30%;
     translate: -50% -50%; min-width: 44px;
@@ -85,6 +84,10 @@
     filter: drop-shadow(0 0 4px #fff7ac) drop-shadow(0 0 12px #ffbc21);
     animation: bob 2.6s ease-in-out infinite;
   }
+  .present.bauble:not(.opened) canvas {
+    transform-origin: 50% 6%;
+    animation: sway 3.4s ease-in-out infinite;
+  }
   .present:not(.opened)::after {
     content: "✦"; position: absolute; right: 2%; top: -7%; color: #fff8c6;
     font-size: clamp(16px, 2.6svh, 28px); text-shadow: 0 0 6px #ffa900, 0 0 12px #ffcf54;
@@ -95,6 +98,7 @@
     color: white; background: #137157; box-shadow: 0 2px 5px #001829aa;
   }
   @keyframes bob { 50% { transform: translateY(-6%) rotate(4deg) } }
+  @keyframes sway { 0%, 100% { transform: rotate(-7deg) } 50% { transform: rotate(7deg) } }
   dialog {
     border: 1px solid #ffe4ab; border-radius: 26px; width: min(88vw, 378px);
     background: linear-gradient(#fff3d8, #fffaf0 55%); color: #222c42; text-align: center;
@@ -104,7 +108,6 @@
   dialog[open] { animation: unwrap .28s ease-out }
   @keyframes unwrap { from { opacity: 0; transform: translateY(16px) scale(.9) } }
   #art { width: 92px; height: 92px; margin: auto }
-  h2 { font-size: 32px; color: #153d38 }
   #close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 50% }
   #content {
     font: 17px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
@@ -118,7 +121,7 @@
     #music { top: max(env(safe-area-inset-top), 12px); right: 13px }
   }
   @media (prefers-reduced-motion: reduce) {
-    *, .present:not(.opened) canvas, dialog[open] { animation: none; transition: none }
+    * { animation: none !important; transition: none !important }
   }
 </style>
 </head>
@@ -166,15 +169,13 @@
   </form>
   <div id="progress" hidden aria-live="polite">
     <b id="count"></b>
-    <p id="hint">Tap a glowing gift to open it</p>
   </div>
 </main>
-<dialog id="card" aria-labelledby="greeting">
+<dialog id="card" aria-label="Gift">
   <button id="close" aria-label="Close">
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg>
   </button>
   <canvas id="art" width="240" height="240" aria-hidden="true"></canvas>
-  <h2 id="greeting">A gift for you</h2>
   <p id="content" tabindex="0"></p>
   <button id="copy" class="action">Copy</button>
 </dialog>
@@ -417,7 +418,8 @@ function bauble(c, x, y, r, type) {
   const colors = [
     ['#fff4c6','#ffbe36','#c36407','#713410'],
     ['#ffaaa2','#ee2936','#a10320','#490019'],
-    ['#eaffff','#68c5e8','#2466ab','#0b2451']
+    ['#eaffff','#68c5e8','#2466ab','#0b2451'],
+    ['#befff2','#14b296','#006555','#032e36']
   ][type];
   oval(c,x+2,y+3,r+1,r,'#00152488');
   c.fillStyle = '#ddae54'; c.fillRect(x-r*.3, y-r*1.22, r*.6, r*.38);
@@ -426,8 +428,48 @@ function bauble(c, x, y, r, type) {
   oval(c,x-r*.35,y-r*.43,r*.18,r*.14,'#fffcefde');
   c.strokeStyle = '#ffdda772'; c.lineWidth = r*.095;
   c.beginPath(); c.arc(x,y,r*.82,.45,1.85); c.stroke();
-  if (r > 10) {
+  if (r > 10 && r < 20) {
     for (let i = -2; i <= 2; i++) sparkle(c,x+i*r*.35,y+r*(.2-i*i*.06),i ? 1.6 : 3.5,'#ffedb0');
+  }
+}
+
+const ornamentColors = {snowflake: 2, star: 1, garland: 3};
+
+function giftBauble(c, style) {
+  const gold = stops(c.createLinearGradient(-12,0,12,0), ['#bd6715','#fff8b3','#f2a122']);
+  c.lineCap = c.lineJoin = 'round';
+  c.strokeStyle = gold; c.lineWidth = 3;
+  c.beginPath(); c.arc(0,-39,8,0,tau); c.stroke();
+  bauble(c,0,7,36,ornamentColors[style]);
+  c.fillStyle = gold;
+  c.beginPath(); c.roundRect(-12,-36,24,11,3); c.fill();
+  c.fillStyle = '#a4460066';
+  for (let x = -8; x <= 8; x += 4) c.fillRect(x,-33,1.5,7);
+
+  c.translate(0,9);
+  if (style === 'snowflake') {
+    c.strokeStyle = '#f5ffff'; c.lineWidth = 3.2;
+    c.beginPath();
+    for (let i = 0; i < 6; i++) {
+      c.rotate(tau/6);
+      c.moveTo(0,0); c.lineTo(0,-23);
+      c.moveTo(-6,-16); c.lineTo(0,-10); c.lineTo(6,-16);
+    }
+    c.stroke();
+  } else if (style === 'star') {
+    const points = [];
+    for (let i = 0; i < 10; i++) {
+      const r = i%2 ? 10 : 23;
+      points.push(Math.sin(i*tau/10)*r, -Math.cos(i*tau/10)*r);
+    }
+    path(c,gold,...points);
+    for (let i = 0; i < 16; i++) oval(c,27*Math.cos(i*tau/16),27*Math.sin(i*tau/16),1.6,1.6,'#ffe8a1');
+  } else {
+    c.strokeStyle = '#ffdf81'; c.lineWidth = 3;
+    for (const y of [-14,6]) {
+      c.beginPath(); c.moveTo(-33,y); c.quadraticCurveTo(0,y+13,33,y); c.stroke();
+    }
+    for (let i = -2; i <= 2; i++) sparkle(c,i*13,3-i*i,7,'#fff8c8');
   }
 }
 
@@ -441,10 +483,10 @@ function fairyLight(c, x, y, r) {
 
 // Fill the center, lower branches and floor first so even a few gifts are spread out.
 const slots = [
-  [210,286,0], [136,457,1], [284,457,2], [210,141,2],
-  [82,363,1], [338,363,0], [163,214,0], [257,214,1],
-  [125,286,3], [295,286,2], [62,450,0], [358,450,1],
-  [210,452,3], [167,369,2], [253,369,1]
+  [210,286,'snowflake'], [136,457,'envelope'], [284,457,'gold'], [210,141,'star'],
+  [82,363,'blue'], [338,363,'envelope'], [163,214,'red'], [257,214,'gold'],
+  [125,286,'envelope'], [295,286,'garland'], [62,450,'red'], [358,450,'envelope'],
+  [210,452,'blue'], [167,369,'gold'], [253,369,'red']
 ];
 
 function drawTree(c) {
@@ -516,8 +558,10 @@ function present(c, x, y, size, style, angle) {
   c.translate(x,y);
   c.rotate(angle);
   c.scale(size/100,size/100);
-  oval(c,0,39,45,6,'#00112650');
-  if (style === 1) {
+  if (style in ornamentColors) {
+    giftBauble(c,style);
+  } else if (style === 'envelope') {
+    oval(c,0,39,32,6,'#00112650');
     c.fillStyle = vertical(c,-39,40,'#ff4841','#ae001c');
     c.beginPath(); c.roundRect(-31,-39,62,81,6); c.fill();
     c.strokeStyle = '#ffb650'; c.lineWidth = 1;
@@ -529,12 +573,15 @@ function present(c, x, y, size, style, angle) {
     sparkle(c,0,-3,9,'#fff7b7');
     for (let i = -1; i < 2; i++) sparkle(c,13*i,27-4*Math.abs(i),4,'#ffc759');
   } else {
+    if (style === 'blue') c.scale(1.08,.83);
+    if (style === 'red') c.scale(.90,1.08);
+    oval(c,0,39,45,6,'#00112650');
     const [light,mid,dark] = {
-      0:['#ff5b51','#dc162b','#87051c'],
-      2:['#ffe287','#efa228','#ac510a'],
-      3:['#79d5ed','#2686b7','#103771']
+      red:['#ff5b51','#dc162b','#87051c'],
+      gold:['#ffe287','#efa228','#ac510a'],
+      blue:['#79d5ed','#2686b7','#103771']
     }[style];
-    const ribbon = style === 2 ? ['#ff6151','#dc1e24','#a80914'] : ['#fff5ae','#ffcb43','#d6710e'];
+    const ribbon = style === 'gold' ? ['#ff6151','#dc1e24','#a80914'] : ['#fff5ae','#ffcb43','#d6710e'];
     const foil = stops(c.createLinearGradient(-10,0,10,0),ribbon);
     c.fillStyle = vertical(c,-9,39,mid,light,mid);
     c.fillRect(-37,-10,74,49);
@@ -619,7 +666,6 @@ function save() {
 function progress() {
   const n = data.gifts.length;
   $('count').textContent = n ? `${data.opened.length} of ${n} opened` : 'No presents under the tree yet.';
-  $('hint').hidden = data.opened.length === n;
 }
 
 function openGift(index, button) {
@@ -651,6 +697,7 @@ function showGifts() {
   slots.slice(0,data.gifts.length).forEach(([x,y,style], index) => {
     const button = document.createElement('button');
     button.className = 'present';
+    if (style in ornamentColors) button.classList.add('bauble');
     button.style.left = `${x/420*100}%`;
     button.style.top = `${y/500*100}%`;
     button.setAttribute('aria-label', `Open gift ${index+1}`);
