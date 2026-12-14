@@ -43,3 +43,7 @@ Configure strong admin and user passwords is suggested.
 Admin password and user password should be secured enough (especially admin password).
 
 All gifts will be distributed to web client once user logged in. So it is better to enable the tree (through admin portal) right after your gift recipient opened its page and is ready.
+
+## AI used
+
+This project is designed by a real person, and vibe-coded with GPT-6.3 Astra, harnessed by OpenCode v2.5.1 (TUI).
