@@ -10,7 +10,7 @@ from threading import Lock
 from urllib.parse import urlsplit
 
 import json5
-from flask import Flask, Response, abort, g, jsonify, render_template, request
+from flask import Blueprint, Flask, Response, abort, g, jsonify, render_template, request
 from waitress import serve
 from werkzeug.exceptions import HTTPException
 
@@ -70,6 +70,7 @@ def create_app(config_path: Path) -> Flask:
 
     app = Flask(__name__, static_folder=None, template_folder=str(ROOT))
     app.config.update(DEBUG=server["mode"] == "debug", PORT=port, MAX_CONTENT_LENGTH=16384)
+    guest_api = Blueprint("guest", __name__, url_prefix="/api")
     lock = Lock()
     enabled = False
     nonce = new_nonce()
@@ -79,6 +80,12 @@ def create_app(config_path: Path) -> Flask:
     @app.before_request
     def prepare() -> None:
         g.csp_nonce = secrets.token_urlsafe(18)
+
+    @guest_api.before_request
+    def require_guest_access() -> None:
+        with lock:
+            if not enabled:
+                abort(403)
 
     @app.after_request
     def secure(response: Response) -> Response:
@@ -132,6 +139,7 @@ def create_app(config_path: Path) -> Flask:
         key = (role, request.remote_addr)
         with lock:
             now = time.monotonic()
+            # Access may have been switched off while reading the login request.
             if role == "user" and not enabled:
                 abort(403)
             for client, (_, until) in list(failures.items()):
@@ -152,7 +160,7 @@ def create_app(config_path: Path) -> Flask:
             tokens[token] = now + TOKEN_LIFETIME
             return jsonify(token=token)
 
-    @app.post("/api/login")
+    @guest_api.post("/login")
     def user_login() -> Response:
         return login("user")
 
@@ -191,18 +199,19 @@ def create_app(config_path: Path) -> Flask:
             nonce = new_nonce()
             return jsonify(enabled=enabled, nonce=nonce)
 
-    @app.get("/api/nonce")
+    @guest_api.get("/nonce")
     def user_nonce() -> Response:
         with lock:
             authorize("user")
             return jsonify(nonce=nonce)
 
-    @app.get("/api/gifts")
+    @guest_api.get("/gifts")
     def user_gifts() -> Response:
         with lock:
             authorize("user")
             return jsonify(nonce=nonce, gifts=gifts)
 
+    app.register_blueprint(guest_api)
     return app
 
 
