@@ -1,0 +1,154 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MulanPSL-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas tree · Admin</title>
+<style nonce="{{ g.csp_nonce }}">
+  * { box-sizing: border-box }
+  body {
+    margin: 0; min-height: 100svh; display: grid; place-items: center;
+    background: radial-gradient(ellipse at 50% 15%, #214775, #0a1831 75%);
+    color: #fdf9ee; font: 16px/1.5 system-ui, sans-serif; color-scheme: dark;
+  }
+  main {
+    width: min(440px, 92vw); padding: clamp(22px, 5vw, 36px);
+    background: #101f39; border: 1px solid #ffffff24; border-radius: 24px;
+    box-shadow: 0 18px 65px #030d2455;
+  }
+  header { text-align: center; margin-bottom: 28px }
+  svg { color: #ffda8e; filter: drop-shadow(0 0 12px #ffc85780) }
+  h1 { margin: 4px 0; font: 32px Georgia, serif }
+  p { margin: 4px 0 16px; color: #b9cce3; font-size: 14px }
+  label, h2 { font-size: 15px; font-weight: 600; margin: 0 }
+  button, input, code {
+    display: block; width: 100%; background: #08162c; color: inherit;
+    padding: 13px 15px; border-radius: 12px; border: 1px solid #ffffff33;
+    font: inherit; margin: 8px 0 16px;
+  }
+  code { font: 14px/1.6 monospace; overflow-wrap: anywhere; color: #ffdfaa }
+  button {
+    cursor: pointer; font-weight: 600; background: #c23249; margin-bottom: 0;
+    transition: filter .2s;
+  }
+  button:hover { filter: brightness(1.15) }
+  button:disabled { cursor: wait; opacity: .7 }
+  :focus-visible { outline: 3px solid #ffd785; outline-offset: 3px }
+  #rotate { background: #203655 }
+  .row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid #ffffff21;
+  }
+  #status { margin-bottom: 0 }
+  #toggle {
+    border-radius: 32px; padding: 4px; width: 58px; height: 34px;
+    margin: 0; background: #485973;
+  }
+  #toggle::before {
+    display: block; content: ""; background: white; border-radius: 50%;
+    width: 24px; height: 24px; transition: transform .2s;
+  }
+  #toggle[aria-checked="true"] { background: #108361 }
+  #toggle[aria-checked="true"]::before { transform: translateX(24px) }
+  #message { text-align: center; color: #ffceae; margin: 16px 0 0 }
+  #message:empty { display: none }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg aria-hidden="true" width="48" height="48" viewBox="0 0 48 48" fill="currentColor">
+      <path d="M24 3 29 17 44 18 32 28 36 43 24 34 12 43 16 28 4 18 19 17Z"/>
+      <path fill="#df993d" d="M24 3V24L29 17 44 18 24 24 32 28 36 43 24 24 24 34 12 43 24 24 16 28 4 18 24 24 19 17Z"/>
+    </svg>
+    <h1>Christmas tree</h1>
+    <p>Admin controls</p>
+  </header>
+  <form id="login" method="post">
+    <label for="password">Management password</label>
+    <input id="password" type="password" required autocomplete="current-password">
+    <button>Sign in</button>
+  </form>
+  <section id="controls" hidden>
+    <div class="row">
+      <div>
+        <h2 id="access">Guest access</h2>
+        <p id="status"></p>
+      </div>
+      <button id="toggle" role="switch" aria-checked="false" aria-labelledby="access"></button>
+    </div>
+    <h2>App nonce</h2>
+    <code id="nonce"></code>
+    <p>Generating a new nonce resets opened gifts on every device the next time it connects.</p>
+    <button id="rotate">Generate new nonce</button>
+  </section>
+  <p id="message" role="status"></p>
+</main>
+<script nonce="{{ g.csp_nonce }}">
+  const api = {{ endpoint | tojson }} + '/admin';
+  const $ = id => document.getElementById(id);
+  let token = '';
+  let busy = false;
+
+  async function request(path, method = 'GET', body) {
+    const headers = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (body) headers['Content-Type'] = 'application/json';
+    const response = await fetch(api + path, {method, headers, body: JSON.stringify(body)});
+    if (!response.ok) throw response.status;
+    return response.json();
+  }
+
+  async function update(action) {
+    if (busy) return;
+    busy = true;
+    $('message').textContent = '';
+    const buttons = document.querySelectorAll('button');
+    buttons.forEach(button => button.disabled = true);
+    try {
+      const {enabled, nonce} = await action();
+      $('toggle').setAttribute('aria-checked', String(enabled));
+      $('status').textContent = enabled ? 'On · Gifts are available' : 'Off · Gifts are locked';
+      $('nonce').textContent = nonce;
+      $('login').hidden = true;
+      $('controls').hidden = false;
+    } catch (error) {
+      if (error === 401) {
+        $('message').textContent = token ? 'Session expired. Sign in again.' : 'Incorrect password.';
+        token = '';
+        $('login').hidden = false;
+        $('controls').hidden = true;
+        $('password').focus();
+      } else {
+        $('message').textContent = error === 429 ? 'Try again in a minute.' : 'Could not reach the tree. Please retry.';
+      }
+    } finally {
+      buttons.forEach(button => button.disabled = false);
+      busy = false;
+    }
+  }
+
+  $('login').onsubmit = event => {
+    event.preventDefault();
+    update(async () => {
+      const result = await request('/login', 'POST', {password: $('password').value});
+      $('password').value = '';
+      token = result.token;
+      return request('/state');
+    });
+  };
+  $('toggle').onclick = () => update(() => request('/state', 'PUT', {
+    enabled: $('toggle').getAttribute('aria-checked') !== 'true'
+  }));
+  $('rotate').onclick = () => {
+    if (confirm('Reset all opened gifts by generating a new nonce?')) {
+      update(() => request('/nonce', 'POST'));
+    }
+  };
+  window.onfocus = () => {
+    if (token) update(() => request('/state'));
+  };
+</script>
+</body>
+</html>

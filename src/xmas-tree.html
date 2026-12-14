@@ -1,0 +1,791 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MulanPSL-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070f2b">
+<title>Merry Christmas</title>
+<style nonce="{{ g.csp_nonce }}">
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  body {
+    margin: 0; background: #091632; color: #fffaeb; font: 16px/1.4 system-ui,sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main {
+    position: relative; isolation: isolate; overflow: hidden; display: flex;
+    align-items: center; flex-direction: column; height: 100svh; min-height: 560px;
+    padding: max(env(safe-area-inset-top), 4svh) 0 max(env(safe-area-inset-bottom), 3svh);
+  }
+  canvas { display: block; width: 100%; height: 100%; pointer-events: none }
+  #scene, #snow { position: absolute; inset: 0; z-index: -1 }
+  #snow { z-index: 1 }
+  h1, h2 { font: italic 500 min(11.3vw, 8.5svh, 92px)/1.12 Georgia, "Times New Roman", serif; margin: 0 }
+  h1 {
+    letter-spacing: -.04em; word-spacing: .055em; text-align: center; color: #fff4d8;
+    text-shadow: 0 2px 3px #04102a, 0 0 26px #ffc26959;
+  }
+  .flourish { display: block; margin: 0 auto 6px; width: clamp(124px, 19svh, 200px); color: #ffd78c }
+  #stage { width: 100%; flex: 1; min-height: 0; container-type: size; display: grid; place-items: center }
+  #tree { position: relative; width: min(100cqw, 84cqh); aspect-ratio: 420 / 500 }
+  #presents { position: absolute; inset: 0 }
+  button, input {
+    font: inherit; color: inherit; border: none; background: none; padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    display: flex; justify-content: center; align-items: center; cursor: pointer;
+    transition: transform .18s, filter .18s; touch-action: manipulation;
+  }
+  button:active { transform: scale(.95) }
+  button:focus-visible { outline: 3px solid #ffdc92; outline-offset: 3px }
+  button:disabled { opacity: .65; cursor: wait }
+  button:hover { filter: brightness(1.12) }
+  .icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+  #music {
+    position: absolute; top: max(env(safe-area-inset-top), 22px); right: max(env(safe-area-inset-right), 5vw);
+    width: 44px; height: 44px; border: 1px solid #deebff4a; border-radius: 50%; background: #c6d8ff13;
+  }
+  #music[aria-pressed=true] { background: #ffdd9230; color: #ffdd92; border-color: #ffdd9280 }
+  #music[aria-pressed=true] .slash { display: none }
+  #access, #progress { width: min(86vw, 360px); text-align: center; z-index: 2 }
+  #access { padding-top: 1svh }
+  .field, .action {
+    display: flex; height: clamp(50px, 6.4svh, 58px); align-items: center;
+    width: 100%; border-radius: 17px; box-shadow: 0 6px 22px #04112c44;
+  }
+  .field {
+    border: 1px solid #dfedff6b; background: #0b1e41cc; color: #dce6f6;
+    padding-left: 17px; backdrop-filter: blur(14px);
+  }
+  .field:focus-within { border-color: #ffdb94 }
+  input { flex: 1; width: 0; height: 100%; padding-left: 12px; outline: none; color: white }
+  input::placeholder { color: #ced9eb }
+  #reveal { width: 52px; height: 100%; border-radius: 16px }
+  .action {
+    margin-top: 13px; color: white; gap: 10px; font-weight: 650;
+    background: linear-gradient(#ec4150, #bf1534); border: 1px solid #ff8a8388;
+    box-shadow: inset 0 1px #ffafb977, 0 5px 18px #700e2b40, 0 4px 14px #04112c66;
+  }
+  #message { min-height: 21px; margin: 8px 0 0; font-size: 14px; color: #ffdfb8 }
+  #progress { padding: 1svh 0 3svh; text-shadow: 0 2px 8px #000 }
+  #progress b { font: 24px Georgia, serif; color: #ffe4ae }
+  #progress p { margin: 5px 0 0 }
+  .present {
+    position: absolute; width: 17%; aspect-ratio: 1; border-radius: 30%;
+    translate: -50% -50%; min-width: 44px;
+  }
+  .present:not(.opened) {
+    background: radial-gradient(closest-side, #fff3a0 20%, #ffbe2399 65%, transparent);
+  }
+  .present:not(.opened) canvas {
+    filter: drop-shadow(0 0 4px #fff7ac) drop-shadow(0 0 12px #ffbc21);
+    animation: bob 2.6s ease-in-out infinite;
+  }
+  .present:not(.opened)::after {
+    content: "✦"; position: absolute; right: 2%; top: -7%; color: #fff8c6;
+    font-size: clamp(16px, 2.6svh, 28px); text-shadow: 0 0 6px #ffa900, 0 0 12px #ffcf54;
+  }
+  .opened::after {
+    content: "✓"; position: absolute; bottom: 3%; right: 0; border-radius: 50%;
+    width: 21px; height: 21px; font: bold 14px/21px system-ui; border: 1px solid white;
+    color: white; background: #137157; box-shadow: 0 2px 5px #001829aa;
+  }
+  @keyframes bob { 50% { transform: translateY(-6%) rotate(4deg) } }
+  dialog {
+    border: 1px solid #ffe4ab; border-radius: 26px; width: min(88vw, 378px);
+    background: linear-gradient(#fff3d8, #fffaf0 55%); color: #222c42; text-align: center;
+    padding: 22px 24px 28px; box-shadow: 0 15px 80px #010b25a8, inset 0 0 0 5px #fffdf6;
+  }
+  dialog::backdrop { background: #030e2bad; backdrop-filter: blur(6px) }
+  dialog[open] { animation: unwrap .28s ease-out }
+  @keyframes unwrap { from { opacity: 0; transform: translateY(16px) scale(.9) } }
+  #art { width: 92px; height: 92px; margin: auto }
+  h2 { font-size: 32px; color: #153d38 }
+  #close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 50% }
+  #content {
+    font: 17px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+    max-height: 32svh; overflow: auto; padding: 15px; border-radius: 12px;
+    border: 1px dashed #bd9757; background: #fffdf7; user-select: all; -webkit-user-select: all;
+  }
+  @media (max-width: 620px) {
+    main { padding-top: max(calc(env(safe-area-inset-top) + 20px), 5svh) }
+    h1 { margin-top: 12px }
+    #music { top: max(env(safe-area-inset-top), 12px); right: 13px }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, .present:not(.opened) canvas, dialog[open] { animation: none; transition: none }
+  }
+</style>
+</head>
+<body>
+<main>
+  <canvas aria-hidden="true" id="scene"></canvas>
+  <canvas aria-hidden="true" id="snow"></canvas>
+  <button id="music" aria-label="Play Christmas music" aria-pressed="false">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 18V6l11-3v12M9 18c0 3.6-6 4.4-6 1s6-4.5 6-1ZM20 15c0 3.6-6 4.4-6 1s6-4.5 6-1Z"/>
+      <path class="slash" d="m3 3 18 18"/>
+    </svg>
+  </button>
+  <header>
+    <svg class="flourish" viewBox="0 0 160 20" fill="currentColor" aria-hidden="true">
+      <path d="M0 10 56 9v2ZM160 10 104 9v2ZM80 0Q81 9 89 10Q81 11 80 20Q79 11 71 10Q79 9 80 0M64 6l3 4-3 4-3-4ZM96 6l3 4-3 4-3-4Z"/>
+    </svg>
+    <h1>Merry Christmas</h1>
+  </header>
+  <div id="stage">
+    <div id="tree">
+      <canvas id="fir" aria-hidden="true"></canvas>
+      <div id="presents"></div>
+    </div>
+  </div>
+  <form id="access" method="post">
+    <div class="field">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/>
+      </svg>
+      <input id="password" type="password" required autocomplete="current-password" placeholder="Enter your password" aria-label="Password">
+      <button type="button" id="reveal" aria-label="Show password" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+    </div>
+    <button id="unlock" class="action">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="8" width="20" height="5" rx="1.5"/><path d="M4 13v8h16v-8M12 8v13M12 8C1 9 5-4 12 8 19-4 23 9 12 8Z"/>
+      </svg>
+      Unwrap my gifts
+    </button>
+    <p id="message" role="status"></p>
+  </form>
+  <div id="progress" hidden aria-live="polite">
+    <b id="count"></b>
+    <p id="hint"></p>
+  </div>
+</main>
+<dialog id="card" aria-labelledby="greeting">
+  <button id="close" aria-label="Close">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg>
+  </button>
+  <canvas id="art" width="240" height="240" aria-hidden="true"></canvas>
+  <h2 id="greeting">A gift for you</h2>
+  <p id="content" tabindex="0"></p>
+  <button id="copy" class="action">Copy</button>
+</dialog>
+<script nonce="{{ g.csp_nonce }}">
+'use strict';
+const api = {{ endpoint | tojson }};
+const $ = id => document.getElementById(id);
+const tau = 2 * Math.PI;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let seed;
+function random() {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed / 4294967296;
+}
+
+function surface(canvas, width, height) {
+  const ratio = Math.min(devicePixelRatio, 3);
+  canvas.width = Math.round(canvas.clientWidth * ratio);
+  canvas.height = Math.round(canvas.clientHeight * ratio);
+  const c = canvas.getContext('2d');
+  c.scale(canvas.width / width, canvas.height / height);
+  c.lineCap = c.lineJoin = 'round';
+  return c;
+}
+
+function stops(gradient, colors) {
+  colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
+  return gradient;
+}
+function vertical(c, y, bottom, ...colors) {
+  return stops(c.createLinearGradient(0, y, 0, bottom), colors);
+}
+function oval(c, x, y, rx, ry, color) {
+  c.fillStyle = color;
+  c.beginPath();
+  c.ellipse(x, y, rx, ry, 0, 0, tau);
+  c.fill();
+}
+function glow(c, x, y, r, color) {
+  const light = c.createRadialGradient(x, y, 0, x, y, r);
+  light.addColorStop(0, color);
+  light.addColorStop(1, color.slice(0, 7) + '00');
+  oval(c, x, y, r, r, light);
+}
+function path(c, color, ...points) {
+  c.fillStyle = color;
+  c.beginPath();
+  for (let i = 0; i < points.length; i += 2) c.lineTo(points[i], points[i + 1]);
+  c.fill();
+}
+function sparkle(c, x, y, r, color) {
+  path(c, color, x,y-r, x+r*.14,y-r*.15, x+r*.78,y, x+r*.14,y+r*.15,
+    x,y+r, x-r*.14,y+r*.15, x-r*.78,y, x-r*.14,y-r*.15);
+}
+
+function pine(c, x, y, height, color, snow) {
+  c.save();
+  c.translate(x, y);
+  c.scale(height / 100, height / 100);
+  c.fillStyle = color;
+  c.fillRect(-2, -94, 4, 94);
+  for (let i = 7; i >= 0; i--) {
+    const top = -100 + 9*i;
+    const w = (5 + i*2.2) * (.88 + random()*.24);
+    const end = top + 18 + i*1.8;
+    for (const side of [-1, 1]) {
+      const dx = w*side, dy = end - random()*6;
+      path(c, color, 0,top, dx*.6,dy-5, dx,dy, dx*.56,dy, dx*.72,dy+3, 0,end+1);
+      if (snow) path(c, snow, 0,top, dx*.75,dy-4, dx,dy, dx*.56,dy-2, dx*.42,dy-1, 0,top+7);
+    }
+  }
+  c.restore();
+}
+
+function cottage(c, x, y, size, flip) {
+  c.save();
+  c.translate(x, y);
+  c.scale((flip ? -1 : 1)*size, size);
+  oval(c, 0, 0, 58, 5, '#264a80a1');
+  for (let i = 0; i < 6; i++) glow(c, 17+i*3, -55-i*4, 5+i*1.6, '#dfedff2a');
+  c.fillStyle = '#263250';
+  c.fillRect(13, -57, 8, 27);
+  oval(c, 17, -57, 5, 2.3, '#c5deff');
+  c.fillStyle = '#352d45';
+  c.fillRect(-38, -26, 76, 26);
+  path(c, '#573947', -38,0, -38,-28, -20,-50, 0,-25, 0,0);
+  path(c, '#1b2847', -44,-23, -20,-53, 23,-53, 44,-23, 0,-23, -20,-46);
+  path(c, vertical(c,-55,-25,'#e6f4ff','#7ba1da'), -20,-55, 22,-55, 45,-27, 1,-27);
+  c.beginPath();
+  c.moveTo(-44,-26); c.lineTo(-20,-55); c.lineTo(2,-26); c.lineTo(44,-26);
+  c.strokeStyle = '#daeaff'; c.lineWidth = 5; c.stroke();
+  for (let i = 0; i < 9; i++) oval(c, 3+i*5, -26, 3, 2+random()*3, '#d1e5ff');
+  for (const [wx, wy] of [[-31,-12],[-20,-32],[-10,-12],[10,-12],[28,-12]]) {
+    glow(c, wx, wy, 14, '#ff8c2dae');
+    c.fillStyle = '#ffdb7d'; c.fillRect(wx-3.5, wy-5, 7, 10);
+    c.fillStyle = '#965024'; c.fillRect(wx-.5, wy-5, 1, 10); c.fillRect(wx-4, wy-1, 8, 1);
+  }
+  for (let i = 0; i < 7; i++) {
+    const bx = 3+i*6;
+    glow(c,bx,-23,5,'#ffb140ba');
+    oval(c,bx,-23,1.2,1.2,'#fff6c2');
+  }
+  oval(c, 0, 0, 46, 2.5, '#c2dcf8');
+  glow(c, -19, -1, 22, '#ffcd7640');
+  c.restore();
+}
+
+function landscape(c, w, h, ground, unit) {
+  seed = 2512;
+  c.fillStyle = vertical(c, 0, ground, '#050c26', '#102954', '#265186', '#7fa9d0');
+  c.fillRect(0, 0, w, h);
+  glow(c, w/2, ground*.59, ground*.63, '#4d8fce91');
+  for (let i = 0; i < w*h/1700; i++) {
+    const x = random()*w, y = random()*ground, r = random();
+    oval(c, x, y, r+.16, r+.16, '#dff7ffbc');
+    if (r > .93) {
+      glow(c, x, y, 10, '#b1dcff88');
+      sparkle(c, x, y, 3+random()*4, '#fff7cf');
+    }
+  }
+  const mx = w*.155, my = ground*.35, mr = Math.min(w*.043, h*.039);
+  glow(c, mx, my, mr*4.4, '#ffecb034');
+  glow(c, mx, my, mr*1.8, '#fff7e954');
+  c.fillStyle = '#fff5d1';
+  c.beginPath();
+  c.arc(mx, my, mr, .16, 4.72);
+  c.bezierCurveTo(mx-mr*.65, my-mr*.2, mx+mr*.04, my+mr*.62, mx+mr*.988, my+mr*.16);
+  c.fill();
+
+  // Overlapping ridgelines and a scattering of lights across the valley.
+  for (let layer = 0; layer < 3; layer++) {
+    const base = ground - (108-layer*30)*unit;
+    const color = ['#587ead','#365f92','#254874'][layer];
+    const span = (174-layer*34)*unit;
+    for (let x = -span; x < w+span; x += span*.76) {
+      const top = base - unit*(15 + random()*70 + Math.abs(x/w-.5)*68);
+      path(c, color, x-span,base+27*unit, x-span*.38,top+(base-top)*.53, x,top,
+        x+span*.26,top+(base-top)*.4, x+span,base+27*unit, x+span,ground, x-span,ground);
+      if (layer === 0) {
+        path(c,'#9dbddd', x-span*.38,top+(base-top)*.53, x,top, x+span*.26,top+(base-top)*.4,
+          x+span*.08,top+(base-top)*.19, x+span*.06,top+(base-top)*.27, x,top+(base-top)*.14);
+      }
+    }
+    for (let x = 0; x < w; x += 3*unit) {
+      pine(c, x, base + unit*28, (18+random()*47)*unit, color);
+      if (layer === 2 && random() < .24) {
+        const y = base + random()*15*unit;
+        glow(c, x, y, 5*unit, '#ffbb6699');
+        oval(c, x, y, 1.2*unit, unit, '#ffdc92');
+      }
+    }
+  }
+  c.fillStyle = vertical(c, ground-32*unit, h, '#a7cff4', '#678bc1', '#122b53', '#07162f');
+  c.fillRect(0, ground-32*unit, w, h-ground+32*unit);
+  for (const side of [-1, 1]) {
+    const edge = side < 0 ? 0 : w;
+    const bank = ground-22*unit;
+    oval(c, edge, bank+6*unit, w*.68, 28*unit, '#a7cff4');
+    for (let i = 0; i < 27; i++) {
+      const x = edge - random()*w*.42*side;
+      pine(c, x, bank-random()*17*unit, unit*(25+random()*112), '#153862', '#7198cb');
+    }
+    const home = edge - w*(w < 650 ? .075 : side < 0 ? .19 : .22)*side;
+    const size = Math.min(unit, w/660);
+    cottage(c, home-side*92*size, bank-11*size, size*.59, side < 0);
+    cottage(c, home+side*59*size, bank-3*size, size*.73, side < 0);
+    cottage(c, home, bank+7*size, size*1.25, side > 0);
+    for (let i = 0; i < 6; i++) {
+      const x = edge-side*random()*w*.115, y = ground+random()*26*unit;
+      oval(c, x, y, 58*unit, 3*unit, '#25467c66');
+      pine(c, x, y, size*(52+random()*155), '#102e52', '#9bb9df');
+    }
+    pine(c, edge-side*w*.013, ground+48*unit, size*298, '#091d3d', '#6084ba');
+    c.fillStyle = vertical(c,ground+30*unit,h,'#81a5d9','#0e2852');
+    c.beginPath();
+    c.moveTo(edge,ground+unit*32);
+    c.quadraticCurveTo(w/2,ground+unit*45,w-edge,ground+unit*(side < 0 ? 154 : 127));
+    c.lineTo(w-edge,h); c.lineTo(edge,h); c.fill();
+  }
+  for (let i = 0; i < w*.32; i++) {
+    const r = random()*1.7;
+    oval(c, random()*w, ground+random()*80*unit, r, r*.55, '#ebfaffb0');
+  }
+  c.fillStyle = vertical(c, ground+30*unit, h, '#0a234400', '#0b2347ab', '#05112bf0');
+  c.fillRect(0, ground+30*unit, w, h);
+  const vignette = c.createRadialGradient(w/2,h*.5,h*.2, w/2,h*.5,Math.hypot(w,h)*.54);
+  c.fillStyle = stops(vignette, ['#03112b00','#00092455']);
+  c.fillRect(0,0,w,h);
+}
+
+const lights = [];
+function star(c) {
+  c.save();
+  c.translate(210, 41);
+  glow(c,0,0,41,'#ffc43b9a');
+  glow(c,0,0,37,'#ffec89eb');
+  const points = Array.from({length: 10}, (_, i) => {
+    const r = i%2 ? 14 : 32;
+    return [Math.sin(tau*i/10)*r, -Math.cos(tau*i/10)*r];
+  });
+  const gold = ['#ffdc58','#fff4a1','#ffa11c','#f17901','#ffdf52','#fff593','#ffb81e','#ffe36a','#fff5c7','#fff18c'];
+  for (let i = 0; i < 10; i++) path(c,gold[i], 0,0, ...points[i], ...points[(i+1)%10]);
+  glow(c, 0,0,18,'#fff7b6');
+  c.restore();
+  lights.push([210,39,12]);
+}
+
+function bough(c, x, y, dx, dy, width, snowy) {
+  // Brush needles out from the curved spine of each branch.
+  const side = dx > 0 ? 1 : -1;
+  const length = Math.hypot(dx,dy);
+  const nx = dy/length*side, ny = -Math.abs(dx)/length;
+  const colors = ['#021f24','#07352e','#09503f','#127257','#389471'];
+  for (let layer = 0; layer < colors.length; layer++) {
+    c.beginPath();
+    for (let i = 0; i < 33; i++) {
+      const t = random()*.94;
+      const spread = width*(1-t*.66);
+      const offset = (layer*.25-.7 + random()*.36)*spread;
+      const a = x + dx*t + nx*offset;
+      const b = y + dy*t + ny*offset + t*(1-t)*dy*.92;
+      const across = (random()-.38)*spread*1.7;
+      const along = Math.min(1-t,(.1 + random()*.18));
+      c.moveTo(a,b);
+      c.lineTo(a+along*dx+nx*across,b+along*dy*(1.85-1.7*t)+ny*across);
+    }
+    c.strokeStyle = colors[layer]; c.lineWidth = (5-layer)*width*.054 + .4; c.stroke();
+  }
+  if (snowy) {
+    for (let i = 0; i < 14; i++) {
+      const t = .56 + i*.032;
+      const size = width*(1.07-t)*(.52+random()*.7);
+      oval(c, x+dx*t+nx*size, y+dy*t+ny*size+t*(1-t)*dy*.92-3, size*1.6, size,
+        i%3 ? '#b5d6dd' : '#e4f3f1');
+    }
+  }
+}
+
+function bauble(c, x, y, r, type) {
+  const colors = [
+    ['#fff4c6','#ffbe36','#c36407','#713410'],
+    ['#ffaaa2','#ee2936','#a10320','#490019'],
+    ['#eaffff','#68c5e8','#2466ab','#0b2451']
+  ][type];
+  oval(c,x+2,y+3,r+1,r,'#00152488');
+  c.fillStyle = '#ddae54'; c.fillRect(x-r*.3, y-r*1.22, r*.6, r*.38);
+  const glass = c.createRadialGradient(x-r*.34,y-r*.43,0,x-r*.22,y-r*.3,r*1.38);
+  oval(c,x,y,r,r,stops(glass,colors));
+  oval(c,x-r*.35,y-r*.43,r*.18,r*.14,'#fffcefde');
+  c.strokeStyle = '#ffdda772'; c.lineWidth = r*.095;
+  c.beginPath(); c.arc(x,y,r*.82,.45,1.85); c.stroke();
+  if (r > 10) {
+    for (let i = -2; i <= 2; i++) sparkle(c,x+i*r*.35,y+r*(.2-i*i*.06),i ? 1.6 : 3.5,'#ffedb0');
+  }
+}
+
+function fairyLight(c, x, y, r) {
+  glow(c,x,y,r*7,'#ffa70070');
+  glow(c,x,y,r*3.6,'#ffac13de');
+  oval(c,x,y,r*1.2,r*1.2,'#ffc84e');
+  oval(c,x,y,r*.84,r*.84,'#fffad6');
+  if (random() < .35) lights.push([x,y,r*3.8]);
+}
+
+// Fill the center, lower branches and floor first so even a few gifts are spread out.
+const slots = [
+  [210,286,0], [136,457,1], [284,457,2], [210,141,2],
+  [82,363,1], [338,363,0], [163,214,0], [257,214,1],
+  [125,286,3], [295,286,2], [62,450,0], [358,450,1],
+  [210,452,3], [167,369,2], [253,369,1]
+];
+
+function drawTree(c) {
+  seed = 1225;
+  lights.length = 0;
+  oval(c,210,452,181,22,'#10295b45');
+  oval(c,210,450,133,14,'#081e4159');
+  c.fillStyle = '#46272a'; c.fillRect(189,390,42,61);
+  path(c,'#032c29', 210,46, 382,398, 210,430, 38,398);
+  for (let row = 7; row >= 0; row--) {
+    const w = 24+row*22.5, bottom = 99+row*47;
+    const count = 2+row*2;
+    for (let j = count; j >= 0; j--) {
+      for (const side of [-1,1]) {
+        if (j === 0 && side === 1) continue;
+        const f = j/count;
+        const x = side*f*(w+random()*10);
+        const y = bottom - f*f*(18+row*3.3) - random()*13;
+        const dx = x*(.98-row*.065) + side*random()*9;
+        const start = Math.max(48, bottom-85-random()*20);
+        bough(c, 210+x-dx,start,dx,y-start,14+row*1.18, f>.73 && random()<.52);
+      }
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    const w = 32+i*25, y = 94+i*54, tilt = i%2 ? -1 : 1;
+    const curve = t => y+(1-t*t)*(13+i*5)+tilt*t*(9+i*3);
+    for (const offset of [0, 5]) {
+      c.beginPath();
+      for (let j = 0; j <= 48; j++) {
+        const t = j/24-1;
+        c.lineTo(210+w*t,curve(t)+offset*(1-t*t));
+      }
+      c.strokeStyle = offset ? '#ffcd5e99' : '#b57826';
+      c.lineWidth = offset ? .8 : 1.65;
+      c.stroke();
+    }
+    const n = Math.round(w/10);
+    for (let j = 0; j <= n; j++) {
+      const t = j/n*2-1;
+      fairyLight(c,210+w*t,curve(t),2+random());
+    }
+  }
+  const ornaments = [
+    [204,84,6,1], [225,113,8,0], [184,128,9,1], [209,145,8,2], [249,152,10,1],
+    [167,170,10,0], [227,185,9,1], [271,201,8,0], [193,202,11,1], [146,215,9,2],
+    [174,244,10,0], [218,235,9,0], [255,243,12,2], [294,249,11,1], [123,263,11,1],
+    [204,276,12,1], [156,292,9,2], [251,286,10,0], [306,299,9,0], [93,310,11,0],
+    [175,329,12,1], [128,336,9,0], [229,325,9,2], [283,338,12,1], [331,335,10,2],
+    [73,358,10,1], [143,380,12,1], [202,365,13,0], [259,378,9,0], [317,388,12,0],
+    [361,379,11,1], [91,401,11,2], [181,411,9,0], [230,414,12,1], [286,410,9,2]
+  ];
+  for (const item of ornaments) bauble(c,...item);
+  for (let i = 0; i < 92; i++) {
+    const y = 84+random()*332;
+    const x = 210+(random()-.5)*(y-32)*.92;
+    if (ornaments.every(([a,b,r]) => Math.hypot(a-x,b-y)>r+6)) fairyLight(c,x,y,random()*1.45+1);
+  }
+  star(c);
+  slots.forEach(([x,y,style], index) => {
+    if (index < (data?.gifts.length ?? 0)) return;
+    const size = y >= 450 ? (data ? 57 : 82) : (data ? 32 : 39);
+    present(c,x,y,size,style,index%2 ? -.12 : .1);
+  });
+}
+
+function present(c, x, y, size, style, angle) {
+  c.save();
+  c.translate(x,y);
+  c.rotate(angle);
+  c.scale(size/100,size/100);
+  oval(c,0,39,45,6,'#00112650');
+  if (style === 1) {
+    c.fillStyle = vertical(c,-39,40,'#ff4841','#ae001c');
+    c.beginPath(); c.roundRect(-31,-39,62,81,6); c.fill();
+    c.strokeStyle = '#ffb650'; c.lineWidth = 1;
+    c.strokeRect(-27,-35,54,73);
+    path(c,'#9d0d1e', -31,-34, 0,1, 31,-34);
+    path(c,'#ff6551', -31,-35, 0,-3, 31,-35);
+    oval(c,0,-3,14,14,'#ffc759');
+    oval(c,0,-3,11,11,'#db841c');
+    sparkle(c,0,-3,9,'#fff7b7');
+    for (let i = -1; i < 2; i++) sparkle(c,13*i,27-4*Math.abs(i),4,'#ffc759');
+  } else {
+    const [light,mid,dark] = {
+      0:['#ff5b51','#dc162b','#87051c'],
+      2:['#ffe287','#efa228','#ac510a'],
+      3:['#79d5ed','#2686b7','#103771']
+    }[style];
+    const ribbon = style === 2 ? ['#ff6151','#dc1e24','#a80914'] : ['#fff5ae','#ffcb43','#d6710e'];
+    const foil = stops(c.createLinearGradient(-10,0,10,0),ribbon);
+    c.fillStyle = vertical(c,-9,39,mid,light,mid);
+    c.fillRect(-37,-10,74,49);
+    path(c,dark, 24,-12,37,-12,37,35,24,39);
+    for (let i = 0; i < 5; i++) {
+      for (let j = 0; j < 3; j++) sparkle(c,i*13-31+(j%2)*4,3+j*14,2.6,'#ffefadac');
+    }
+    c.fillStyle = '#40032044'; c.fillRect(-37,-9,74,6);
+    c.fillStyle = vertical(c,-22,-6,light,mid); c.fillRect(-41,-22,82,16);
+    c.fillStyle = dark; c.fillRect(26,-22,15,16);
+    c.fillStyle = foil; c.fillRect(-13,-22,16,61);
+    for (const side of [-1,1]) {
+      c.save();
+      c.translate(-5,-22); c.scale(side,1);
+      c.beginPath(); c.moveTo(0,0);
+      c.bezierCurveTo(23,-39,50,0,0,0);
+      c.strokeStyle = vertical(c,-18,1,...ribbon); c.lineWidth = 7; c.stroke();
+      path(c, ribbon[1], 0,-4, 15,14, 18,8, 24,9, 7,-4);
+      c.restore();
+    }
+    oval(c,-5,-23,8,7,foil);
+  }
+  c.restore();
+}
+
+const main = document.querySelector('main');
+const flakes = Array.from({length: 110}, () => ({
+  x: Math.random(), y: Math.random(), size: .5+Math.random()**3*2.5, phase: Math.random()*tau
+}));
+let animation;
+function paint() {
+  const w = main.clientWidth, h = main.clientHeight;
+  const tree = $('tree').getBoundingClientRect();
+  const top = tree.top - main.getBoundingClientRect().top;
+  const scale = tree.height/500;
+  landscape(surface($('scene'),w,h), w,h,top+449*scale,scale);
+  drawTree(surface($('fir'),420,500));
+  const snow = surface($('snow'), w,h);
+  cancelAnimationFrame(animation);
+  let last = 0;
+  function animate(time) {
+    if (!reduced.matches) animation = requestAnimationFrame(animate);
+    if (time && time-last < 32) return;
+    last = time;
+    const t = time/1000;
+    snow.clearRect(0,0,w,h);
+    snow.save();
+    snow.translate(tree.left,top);
+    snow.scale(scale,scale);
+    lights.forEach(([x,y,r], i) => {
+      const pulse = .5+.5*Math.sin(t*2.4+i*33);
+      snow.globalAlpha = pulse;
+      sparkle(snow,x,y,r*pulse,'#fff8d3');
+    });
+    snow.restore();
+    for (const flake of flakes) {
+      const {size,phase} = flake;
+      const x = flake.x*w+14*Math.sin(t*.6+phase);
+      const y = (flake.y*h+t*size*13)%(h+10)-5;
+      snow.globalAlpha = .45+.24*Math.cos(phase+t);
+      oval(snow,x,y,size,size,'#f9fdff');
+    }
+    snow.globalAlpha = 1;
+  }
+  animate(0);
+}
+new ResizeObserver(paint).observe($('stage'));
+reduced.onchange = paint;
+
+const cacheKey = 'xmas.tree';
+let token = '';
+let data;
+try { token = sessionStorage.getItem(cacheKey) || ''; } catch {}
+
+function save() {
+  try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch {}
+}
+
+function progress() {
+  const n = data.gifts.length;
+  $('count').textContent = n ? `${data.opened.length} of ${n} opened` : 'Merry Christmas!';
+  $('hint').textContent = !n ? 'No presents under the tree yet.' :
+    data.opened.length === n ? 'Tap a gift to see it again' : 'Tap a glowing gift to open it';
+}
+
+function openGift(index, button) {
+  if (!data.opened.includes(index)) {
+    data.opened.push(index);
+    save();
+    progress();
+    markOpened(index, button);
+  }
+  $('content').textContent = data.gifts[index];
+  $('copy').textContent = 'Copy';
+  const art = $('art').getContext('2d');
+  art.clearRect(0,0,240,240);
+  present(art,120,120,225,slots[index][2],-.08);
+  $('card').showModal();
+  $('content').scrollTop = 0;
+}
+
+function markOpened(index, button) {
+  button.classList.add('opened');
+  button.setAttribute('aria-label', `View opened gift ${index+1}`);
+}
+
+function showGifts() {
+  $('access').hidden = true;
+  $('progress').hidden = false;
+  $('presents').replaceChildren();
+  progress();
+  slots.slice(0,data.gifts.length).forEach(([x,y,style], index) => {
+    const button = document.createElement('button');
+    button.className = 'present';
+    button.style.left = `${x/420*100}%`;
+    button.style.top = `${y/500*100}%`;
+    button.setAttribute('aria-label', `Open gift ${index+1}`);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 228;
+    canvas.style.animationDelay = `${index*-.37}s`;
+    present(canvas.getContext('2d'),114,114,222,style,index%2 ? .08 : -.06);
+    button.append(canvas);
+    if (data.opened.includes(index)) markOpened(index, button);
+    button.onclick = () => openGift(index,button);
+    $('presents').append(button);
+  });
+}
+
+$('close').onclick = () => $('card').close();
+$('card').onclose = () => $('content').textContent = '';
+$('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('content').textContent);
+    $('copy').textContent = 'Copied!';
+  } catch {
+    const selection = window.getSelection();
+    selection.selectAllChildren($('content'));
+    $('copy').textContent = document.execCommand('copy') ? 'Copied!' : 'Select and copy above';
+  }
+};
+
+async function request(path, password) {
+  const options = password === undefined ? {
+    headers: {Authorization: `Bearer ${token}`}
+  } : {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({password})
+  };
+  const response = await fetch(api+path, options);
+  if (!response.ok) throw response.status;
+  return response.json();
+}
+
+async function load() {
+  const {nonce} = await request('/nonce');
+  if (data?.nonce === nonce) return;
+  $('card').close();
+  let cached;
+  try { cached = JSON.parse(localStorage.getItem(cacheKey)); } catch {}
+  if (cached?.nonce === nonce && Array.isArray(cached.gifts) && Array.isArray(cached.opened)) {
+    data = cached;
+  } else {
+    try { localStorage.removeItem(cacheKey); } catch {}
+    data = { ...await request('/gifts'), opened: [] };
+    save();
+  }
+  showGifts();
+}
+
+async function connect(password) {
+  if ($('unlock').disabled) return;
+  $('unlock').disabled = true;
+  $('message').textContent = '';
+  try {
+    if (password !== undefined) {
+      token = (await request('/login',password)).token;
+      $('password').value = '';
+      try { sessionStorage.setItem(cacheKey,token); } catch {}
+    }
+    await load();
+  } catch (error) {
+    $('card').close();
+    $('presents').replaceChildren();
+    $('progress').hidden = true;
+    $('access').hidden = false;
+    $('message').textContent = ({
+      401: token ? 'Please sign in again.' : 'That password didn’t match. Try again.',
+      403: 'Your gifts aren’t ready yet. Check back soon!',
+      429: 'Too many tries. Please wait a minute.'
+    })[error] || 'Couldn’t reach the tree. Please try again.';
+    data = undefined;
+    token = '';
+    try { sessionStorage.removeItem(cacheKey); } catch {}
+  } finally {
+    $('unlock').disabled = false;
+  }
+}
+
+$('reveal').onclick = () => {
+  const visible = $('password').type === 'text';
+  $('password').type = visible ? 'password' : 'text';
+  $('reveal').setAttribute('aria-pressed', String(!visible));
+  $('reveal').setAttribute('aria-label', visible ? 'Show password' : 'Hide password');
+  $('reveal').querySelector('circle').setAttribute('r',visible ? 3 : 5);
+};
+$('access').onsubmit = event => {
+  event.preventDefault();
+  connect($('password').value);
+};
+function refresh() {
+  if (token && !document.hidden) connect();
+}
+document.addEventListener('visibilitychange', refresh);
+setInterval(refresh,30000);
+refresh();
+
+// A soft bell arrangement of the public-domain carol Silent Night.
+let audio, loop;
+function carol() {
+  const notes = [
+    [7,3],[9,1],[7,2],[4,6], [7,3],[9,1],[7,2],[4,6],
+    [14,4],[14,2],[11,6], [12,4],[12,2],[7,6],
+    [9,4],[9,2],[12,3],[11,1],[9,2],[7,3],[9,1],[7,2],[4,6],
+    [9,4],[9,2],[12,3],[11,1],[9,2],[7,3],[9,1],[7,2],[4,6],
+    [14,4],[14,2],[17,3],[14,1],[11,2],[12,6],[16,6],
+    [12,2],[7,2],[4,2],[7,3],[5,1],[2,2],[0,10]
+  ];
+  let start = audio.currentTime+.06;
+  for (const [pitch,beats] of notes) {
+    for (const harmonic of [1,2]) {
+      const oscillator = audio.createOscillator(), gain = audio.createGain();
+      oscillator.frequency.value = 392*2**(pitch/12)*harmonic;
+      gain.gain.setValueAtTime(0,start);
+      gain.gain.linearRampToValueAtTime(.075/harmonic,start+.018);
+      gain.gain.exponentialRampToValueAtTime(.0001,start+2.5/harmonic);
+      oscillator.connect(gain).connect(audio.destination);
+      oscillator.start(start); oscillator.stop(start+2.5);
+    }
+    start += beats*.29;
+  }
+  loop = setTimeout(carol,(start-audio.currentTime)*1000);
+}
+$('music').onclick = () => {
+  if (audio) {
+    audio.close();
+    audio = null;
+    clearTimeout(loop);
+  } else {
+    audio = new AudioContext();
+    audio.resume();
+    carol();
+  }
+  $('music').setAttribute('aria-pressed',String(!!audio));
+  $('music').setAttribute('aria-label',audio ? 'Mute Christmas music' : 'Play Christmas music');
+};
+</script>
+</body>
+</html>
