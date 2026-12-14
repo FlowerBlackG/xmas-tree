@@ -1,0 +1,27 @@
+{
+    "server": {
+        "port": 10081,
+        "mode": "debug"  // "debug" or "release"
+    },
+    "web": {
+        "api-endpoint": "https://example/api/"  // if not set, auto detect from users' request header (Host).
+    },
+    "data": {
+        "user": {
+            "password": "000000",
+            "gifts": [  
+                // gift tokens like gift cards. 
+                // each gift contains one. 
+                // user click on gift to reveal them.
+                
+                "l9TjRgM2JpbIQ14eD",
+                "uCX0cPeDfMO2eq8h3",
+                "h8XE5ml6LnaY4wd9O"
+            ]
+        },
+        "admin": {
+            // used for management like start or stop server.
+            "management-password": "123456"
+        }
+    }
+}
