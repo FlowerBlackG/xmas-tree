@@ -489,6 +489,18 @@ const slots = [
   [210,452,'blue'], [167,369,'gold'], [253,369,'red']
 ];
 
+// Six gifts follow the tree's 1–2–3 silhouette, with the seventh centered below.
+const sevenGiftSlots = [
+  [269,236], [106,351], [210,453], [210,134],
+  [210,343], [314,351], [151,243], [210,204],
+  [94,290], [326,290], [62,450], [358,450],
+  [136,457], [284,457], [210,279]
+].map(([x,y], index) => [x,y,slots[index][2]]);
+
+function giftLayout() {
+  return data?.gifts.length === 7 ? sevenGiftSlots : slots;
+}
+
 function drawTree(c) {
   seed = 1225;
   lights.length = 0;
@@ -546,7 +558,7 @@ function drawTree(c) {
     if (ornaments.every(([a,b,r]) => Math.hypot(a-x,b-y)>r+6)) fairyLight(c,x,y,random()*1.45+1);
   }
   star(c);
-  slots.forEach(([x,y,style], index) => {
+  giftLayout().forEach(([x,y,style], index) => {
     if (index < (data?.gifts.length ?? 0)) return;
     const size = y >= 450 ? (data ? 57 : 82) : (data ? 32 : 39);
     present(c,x,y,size,style,index%2 ? -.12 : .1);
@@ -694,7 +706,7 @@ function showGifts() {
   $('progress').hidden = false;
   $('presents').replaceChildren();
   progress();
-  slots.slice(0,data.gifts.length).forEach(([x,y,style], index) => {
+  giftLayout().slice(0,data.gifts.length).forEach(([x,y,style], index) => {
     const button = document.createElement('button');
     button.className = 'present';
     if (style in ornamentColors) button.classList.add('bauble');
