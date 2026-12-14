@@ -489,16 +489,18 @@ const slots = [
   [210,452,'blue'], [167,369,'gold'], [253,369,'red']
 ];
 
-// Six gifts follow the tree's 1–2–3 silhouette, with the seventh centered below.
-const sevenGiftSlots = [
-  [269,236], [106,351], [210,453], [210,134],
-  [210,343], [314,351], [151,243], [210,204],
-  [94,290], [326,290], [62,450], [358,450],
-  [136,457], [284,457], [210,279]
-].map(([x,y], index) => [x,y,slots[index][2]]);
-
 function giftLayout() {
-  return data?.gifts.length === 7 ? sevenGiftSlots : slots;
+  const count = data?.gifts.length;
+  if (count !== 7 && count !== 8) return slots;
+
+  // Keep the 1–2–3 tiers and center either one or two gifts beneath them.
+  const pair = count === 8;
+  return [
+    [269,236], [106,351], pair ? [136,457] : [210,453], [210,134],
+    [210,343], [314,351], [151,243], pair ? [284,457] : [210,204],
+    [94,290], [326,290], [62,450], [358,450],
+    pair ? [210,453] : [136,457], pair ? [210,204] : [284,457], [210,279]
+  ].map(([x,y], index) => [x,y,slots[index][2]]);
 }
 
 function drawTree(c) {
