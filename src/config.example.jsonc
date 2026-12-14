@@ -4,7 +4,9 @@
         "mode": "debug"  // "debug" or "release"
     },
     "web": {
-        "api-endpoint": "https://example/api/"  // if not set, auto detect from users' request header (Host).
+        "api-endpoint": "https://example/api/",  // if not set, auto detect from users' request header (Host).
+        "tree-title": "Merry XMas, you",
+        "html-title": "Merry XMas, you"
     },
     "data": {
         "user": {

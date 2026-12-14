@@ -52,7 +52,8 @@ def create_app(config_path: Path) -> Flask:
         raise ValueError("Both passwords must be nonempty strings")
     digests = {role: password_digest(password) for role, password in passwords.items()}
 
-    endpoint = (config.get("web", {}).get("api-endpoint") or "").rstrip("/")
+    web = config.get("web", {})
+    endpoint = (web.get("api-endpoint") or "").rstrip("/")
     connect_src = "'self'"
     if endpoint:
         url = urlsplit(endpoint)
@@ -99,7 +100,12 @@ def create_app(config_path: Path) -> Flask:
 
     def page(filename: str) -> str:
         # A scheme-relative URL also works behind a TLS-terminating proxy.
-        return render_template(filename, endpoint=endpoint or f"//{request.host}/api")
+        return render_template(
+            filename,
+            endpoint=endpoint or f"//{request.host}/api",
+            html_title=web.get("html-title", "Merry Christmas"),
+            tree_title=web.get("tree-title", "Merry Christmas"),
+        )
 
     @app.get("/")
     def tree() -> str:

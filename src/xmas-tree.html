@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070f2b">
-<title>Merry Christmas</title>
+<title>{{ html_title }}</title>
 <style nonce="{{ g.csp_nonce }}">
   * { box-sizing: border-box }
   [hidden] { display: none !important }
@@ -15,19 +15,21 @@
   }
   main {
     position: relative; isolation: isolate; overflow: hidden; display: flex;
-    align-items: center; flex-direction: column; height: 100svh; min-height: 560px;
+    align-items: center; flex-direction: column; min-height: max(100svh, 560px);
     padding: max(env(safe-area-inset-top), 4svh) 0 max(env(safe-area-inset-bottom), 3svh);
   }
   canvas { display: block; width: 100%; height: 100%; pointer-events: none }
   #scene, #snow { position: absolute; inset: 0; z-index: -1 }
   #snow { z-index: 1 }
   h1, h2 { font: italic 500 min(11.3vw, 8.5svh, 92px)/1.12 Georgia, "Times New Roman", serif; margin: 0 }
+  header { width: calc(90% - 104px) }
   h1 {
+    white-space: pre-line; overflow-wrap: anywhere; text-wrap: balance;
     letter-spacing: -.04em; word-spacing: .055em; text-align: center; color: #fff4d8;
     text-shadow: 0 2px 3px #04102a, 0 0 26px #ffc26959;
   }
   .flourish { display: block; margin: 0 auto 6px; width: clamp(124px, 19svh, 200px); color: #ffd78c }
-  #stage { width: 100%; flex: 1; min-height: 0; container-type: size; display: grid; place-items: center }
+  #stage { width: 100%; flex: 1 0 310px; container-type: size; display: grid; place-items: center }
   #tree { position: relative; width: min(100cqw, 84cqh); aspect-ratio: 420 / 500 }
   #presents { position: absolute; inset: 0 }
   button, input {
@@ -111,6 +113,7 @@
   }
   @media (max-width: 620px) {
     main { padding-top: max(calc(env(safe-area-inset-top) + 20px), 5svh) }
+    header { width: 90% }
     h1 { margin-top: 12px }
     #music { top: max(env(safe-area-inset-top), 12px); right: 13px }
   }
@@ -133,7 +136,7 @@
     <svg class="flourish" viewBox="0 0 160 20" fill="currentColor" aria-hidden="true">
       <path d="M0 10 56 9v2ZM160 10 104 9v2ZM80 0Q81 9 89 10Q81 11 80 20Q79 11 71 10Q79 9 80 0M64 6l3 4-3 4-3-4ZM96 6l3 4-3 4-3-4Z"/>
     </svg>
-    <h1>Merry Christmas</h1>
+    <h1>{{ tree_title }}</h1>
   </header>
   <div id="stage">
     <div id="tree">
@@ -163,7 +166,7 @@
   </form>
   <div id="progress" hidden aria-live="polite">
     <b id="count"></b>
-    <p id="hint"></p>
+    <p id="hint">Tap a glowing gift to open it</p>
   </div>
 </main>
 <dialog id="card" aria-labelledby="greeting">
@@ -565,6 +568,7 @@ let animation;
 function paint() {
   const w = main.clientWidth, h = main.clientHeight;
   const tree = $('tree').getBoundingClientRect();
+  if (!tree.height) return;
   const top = tree.top - main.getBoundingClientRect().top;
   const scale = tree.height/500;
   landscape(surface($('scene'),w,h), w,h,top+449*scale,scale);
@@ -598,7 +602,9 @@ function paint() {
   }
   animate(0);
 }
-new ResizeObserver(paint).observe($('stage'));
+const observer = new ResizeObserver(paint);
+observer.observe(main);
+observer.observe($('stage'));
 reduced.onchange = paint;
 
 const cacheKey = 'xmas.tree';
@@ -612,9 +618,8 @@ function save() {
 
 function progress() {
   const n = data.gifts.length;
-  $('count').textContent = n ? `${data.opened.length} of ${n} opened` : 'Merry Christmas!';
-  $('hint').textContent = !n ? 'No presents under the tree yet.' :
-    data.opened.length === n ? 'Tap a gift to see it again' : 'Tap a glowing gift to open it';
+  $('count').textContent = n ? `${data.opened.length} of ${n} opened` : 'No presents under the tree yet.';
+  $('hint').hidden = data.opened.length === n;
 }
 
 function openGift(index, button) {
