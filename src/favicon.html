@@ -1,0 +1,15 @@
+<!-- SPDX-License-Identifier: MulanPSL-2.0 -->
+{% set icon %}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="7" fill="#10254b"/>
+  <path fill="#ffbc64" d="M14 25h4v5h-4z"/>
+  <path fill="#10af80" d="M16 12 3 27h26z"/>
+  <path fill="#38d498" d="M16 8 6 21h20z"/>
+  <path fill="#80efb4" d="M16 5 9 15h14z"/>
+  <path fill="#ffda73" d="m16 1 1.7 3.5 3.8.5-2.8 2.7.7 3.8L16 9.7l-3.4 1.8.7-3.8L10.5 5l3.8-.5z"/>
+  <circle fill="#ff3851" cx="13" cy="17" r="2"/>
+  <circle fill="#ffeb95" cx="19" cy="20" r="2"/>
+  <circle fill="#ff3851" cx="11" cy="24" r="2"/>
+</svg>
+{% endset %}
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,{{ icon | urlencode }}">

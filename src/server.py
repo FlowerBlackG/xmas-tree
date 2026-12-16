@@ -94,7 +94,7 @@ def create_app(config_path: Path) -> Flask:
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "no-referrer",
             "Content-Security-Policy": (
-                f"default-src 'none'; connect-src {connect_src}; "
+                f"default-src 'none'; img-src data:; connect-src {connect_src}; "
                 f"script-src 'nonce-{g.csp_nonce}'; style-src 'nonce-{g.csp_nonce}'; "
                 "base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
             ),
