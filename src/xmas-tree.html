@@ -6,6 +6,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070f2b">
 <title>{{ html_title }}</title>
+<meta property="og:title" content="{{ html_title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:image" content="{{ url_for('share_image', _external=True, _scheme='https') }}">
+<meta property="og:image:width" content="500">
+<meta property="og:image:height" content="500">
+<meta property="og:url" content="{{ url_for('tree', _external=True, _scheme='https') }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ html_title }}">
 {% include "favicon.html" %}
 <style nonce="{{ g.csp_nonce }}">
   * { box-sizing: border-box }

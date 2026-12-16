@@ -4,6 +4,7 @@
         "mode": "debug"  // "debug" or "release"
     },
     "web": {
+        "description": "Unwrap the gifts hidden in a Christmas tree made just for you.",
         "api-endpoint": "https://example/api/",  // if not set, auto detect from users' request header (Host).
         "tree-title": "Merry XMas, you",
         "html-title": "Merry XMas, you"

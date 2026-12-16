@@ -10,7 +10,7 @@ from threading import Lock
 from urllib.parse import urlsplit
 
 import json5
-from flask import Blueprint, Flask, Response, abort, g, jsonify, render_template, request
+from flask import Blueprint, Flask, Response, abort, g, jsonify, render_template, request, send_file
 from waitress import serve
 from werkzeug.exceptions import HTTPException
 
@@ -112,11 +112,16 @@ def create_app(config_path: Path) -> Flask:
             endpoint=endpoint or f"//{request.host}/api",
             html_title=web.get("html-title", "Merry Christmas"),
             tree_title=web.get("tree-title", "Merry Christmas"),
+            description=web.get("description", "Unwrap the gifts hidden in a Christmas tree made just for you."),
         )
 
     @app.get("/")
     def tree() -> str:
         return page("xmas-tree.html")
+
+    @app.get("/share.png")
+    def share_image() -> Response:
+        return send_file(ROOT / "asset" / "share.png", mimetype="image/png")
 
     @app.get("/admin")
     def admin() -> str:
